@@ -67,7 +67,7 @@ DrawableMesh::~DrawableMesh()
 void DrawableMesh::createMeshVAO(TriMesh& _triMesh)
 {
     // read vertices from mesh object and fill in VAO
-    fillVAO(_triMesh, true);
+    buildVAO(_triMesh);
 }
 
 
@@ -113,25 +113,25 @@ void DrawableMesh::createQuadVAO(int _type, float _y, glm::vec3 _centerCoords, f
     // Generates and populates a VBO for vertex coords
     glGenBuffers(1, &(m_vertexVBO));
     glBindBuffer(GL_ARRAY_BUFFER, m_vertexVBO);
-    size_t verticesNBytes = vertices.size() * sizeof(vertices[0]);
+    size_t verticesNBytes = vertices.size() * sizeof(vertices.front());
     glBufferData(GL_ARRAY_BUFFER, verticesNBytes, vertices.data(), GL_STATIC_DRAW);
 
     // Generates and populates a VBO for vertex normals
     glGenBuffers(1, &(m_normalVBO));
     glBindBuffer(GL_ARRAY_BUFFER, m_normalVBO);
-    size_t normalsNBytes = normals.size() * sizeof(normals[0]);
+    size_t normalsNBytes = normals.size() * sizeof(normals.front());
     glBufferData(GL_ARRAY_BUFFER, normalsNBytes, normals.data(), GL_STATIC_DRAW);
 
     // Generates and populates a VBO for the element indices
     glGenBuffers(1, &(m_indexVBO));
     glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, m_indexVBO);
-    auto indicesNBytes = indices.size() * sizeof(indices[0]);
+    auto indicesNBytes = indices.size() * sizeof(indices.front());
     glBufferData(GL_ELEMENT_ARRAY_BUFFER, indicesNBytes, indices.data(), GL_STATIC_DRAW);
 
     // Generates and populates a VBO for UV coords
     glGenBuffers(1, &(m_uvVBO));
     glBindBuffer(GL_ARRAY_BUFFER, m_uvVBO);
-    size_t texcoordsNBytes = texcoords.size() * sizeof(texcoords[0]);
+    size_t texcoordsNBytes = texcoords.size() * sizeof(texcoords.front());
     glBufferData(GL_ARRAY_BUFFER, texcoordsNBytes, texcoords.data(), GL_STATIC_DRAW);
 
 
@@ -152,11 +152,11 @@ void DrawableMesh::createQuadVAO(int _type, float _y, glm::vec3 _centerCoords, f
     glVertexAttribPointer(UV, 2, GL_FLOAT, GL_FALSE, 0, nullptr);
 
     glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, m_indexVBO);
-    glBindVertexArray(m_defaultVAO); // unbinds the VAO
+    glBindVertexArray(0); // unbinds the VAO
 
     // Additional information required by draw calls
-    m_numVertices = (int)vertices.size();
-    m_numIndices = (int)indices.size();
+    m_numVertices = vertices.size();
+    m_numIndices = indices.size();
 
     // Clear temporary vectors
     vertices.clear();
@@ -185,13 +185,13 @@ void DrawableMesh::createCubeVAO(glm::vec3& _centerCoords, float _radScene)
     // Generates and populates a VBO for vertex coords
     glGenBuffers(1, &(m_vertexVBO));
     glBindBuffer(GL_ARRAY_BUFFER, m_vertexVBO);
-    size_t verticesNBytes = vertices.size() * sizeof(vertices[0]);
+    size_t verticesNBytes = vertices.size() * sizeof(vertices.front());
     glBufferData(GL_ARRAY_BUFFER, verticesNBytes, vertices.data(), GL_STATIC_DRAW);
 
     // Generates and populates a VBO for the element indices
     glGenBuffers(1, &(m_indexVBO));
     glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, m_indexVBO);
-    auto indicesNBytes = indices.size() * sizeof(indices[0]);
+    auto indicesNBytes = indices.size() * sizeof(indices.front());
     glBufferData(GL_ELEMENT_ARRAY_BUFFER, indicesNBytes, indices.data(), GL_STATIC_DRAW);
 
 
@@ -204,7 +204,7 @@ void DrawableMesh::createCubeVAO(glm::vec3& _centerCoords, float _radScene)
     glVertexAttribPointer(POSITION, 3, GL_FLOAT, GL_FALSE, 0, nullptr);
 
     glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, m_indexVBO);
-    glBindVertexArray(m_defaultVAO); // unbinds the VAO
+    glBindVertexArray(0); // unbinds the VAO
 
     // Additional information required by draw calls
     m_numVertices = vertices.size();
@@ -213,37 +213,32 @@ void DrawableMesh::createCubeVAO(glm::vec3& _centerCoords, float _radScene)
     // Clear temporary vectors
     vertices.clear();
     indices.clear();
+
+    errorLog().lastGLerror();
 }
 
 
 void DrawableMesh::updateMeshVAO(TriMesh& _triMesh)
 {
     // read vertices from mesh file and fill in VAO
-    fillVAO(_triMesh, false);
+    buildVAO(_triMesh);
 }
 
 
-void DrawableMesh::fillVAO(TriMesh& _triMesh, bool _create)
+void DrawableMesh::buildVAO(TriMesh& _triMesh)
 {
     // mandatory data
-    std::vector<glm::vec3> vertices;
-    std::vector<glm::vec3> normals;
-    std::vector<uint32_t> indices;      // !! uint32_t !!
+    const std::vector<glm::vec3>& vertices = _triMesh.getVertices(); // get non-mutable reference
+    //std::vector<glm::vec3> vertices = _triMesh.getVertices();      // copy content !
+    const std::vector<glm::vec3>& normals = _triMesh.getNormals();
+    const std::vector<uint32_t>& indices = _triMesh.getIndices();      // !! uint32_t !!
 
     // optional data
-    std::vector<glm::vec3> colors;
-    std::vector<glm::vec2> texcoords;   // !! vec2 !!
-    std::vector<glm::vec3> tangents;
-    std::vector<glm::vec3> bitangents;
+    const std::vector<glm::vec3>& colors = _triMesh.getColors();
+    const std::vector<glm::vec2>& texcoords = _triMesh.getTexCoords(); // !! vec2 !!
+    const std::vector<glm::vec3>& tangents = _triMesh.getTangents();
+    const std::vector<glm::vec3>& bitangents = _triMesh.getBitangents();
 
-    _triMesh.getVertices(vertices);
-    _triMesh.getNormals(normals);
-    _triMesh.getIndices(indices);
-
-    _triMesh.getColors(colors);
-    _triMesh.getTexCoords(texcoords);
-    _triMesh.getTangents(tangents);
-    _triMesh.getBitangents(bitangents);
 
     // update flags according to data provided
     vertices.size() ?  m_vertexProvided = true :  m_vertexProvided = false;
@@ -262,90 +257,90 @@ void DrawableMesh::fillVAO(TriMesh& _triMesh, bool _create)
         warningLog() << "DrawableMesh::createVAO(): No index provided";
 
     // Generates and populates a VBO for vertex coords
-    if(_create)
+    if(m_vertexVBO == 0)
         glGenBuffers(1, &(m_vertexVBO));
     glBindBuffer(GL_ARRAY_BUFFER, m_vertexVBO);
-    size_t verticesNBytes = vertices.size() * sizeof(vertices[0]);
+    size_t verticesNBytes = vertices.size() * sizeof(vertices.front());
     glBufferData(GL_ARRAY_BUFFER, verticesNBytes, vertices.data(), GL_STATIC_DRAW);
 
     // Generates and populates a VBO for vertex normals
-    if(_create)
+    if(m_normalVBO == 0)
         glGenBuffers(1, &(m_normalVBO));
     glBindBuffer(GL_ARRAY_BUFFER, m_normalVBO);
-    size_t normalsNBytes = normals.size() * sizeof(normals[0]);
+    size_t normalsNBytes = normals.size() * sizeof(normals.front());
     glBufferData(GL_ARRAY_BUFFER, normalsNBytes, normals.data(), GL_STATIC_DRAW);
 
     // Generates and populates a VBO for the element indices
-    if(_create)
+    if(m_indexVBO == 0)
         glGenBuffers(1, &(m_indexVBO));
     glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, m_indexVBO);
-    auto indicesNBytes = indices.size() * sizeof(indices[0]);
+    auto indicesNBytes = indices.size() * sizeof(indices.front());
     glBufferData(GL_ELEMENT_ARRAY_BUFFER, indicesNBytes, indices.data(), GL_STATIC_DRAW);
 
 
     // Generates and populates a VBO for vertex colors
-    if(_create)
+    if(m_colorVBO == 0)
         glGenBuffers(1, &(m_colorVBO));
     glBindBuffer(GL_ARRAY_BUFFER, m_colorVBO);
     if(m_colorProvided)
     {
-        size_t colorsNBytes = colors.size() * sizeof(colors[0]);
+        size_t colorsNBytes = colors.size() * sizeof(colors.front());
         glBufferData(GL_ARRAY_BUFFER, colorsNBytes, colors.data(), GL_STATIC_DRAW);
     }
     else
     {
-        size_t colorsNBytes = 1.0f * sizeof(colors[0]);
+        size_t colorsNBytes = 1.0f * sizeof(colors.front());
         glBufferData(GL_ARRAY_BUFFER, colorsNBytes, nullptr, GL_STATIC_DRAW);
     }
 
 
     // Generates and populates a VBO for UV coords
-    if(_create)
+    if(m_uvVBO == 0)
         glGenBuffers(1, &(m_uvVBO));
     glBindBuffer(GL_ARRAY_BUFFER, m_uvVBO);
     if(m_uvProvided) 
     {
-        size_t texcoordsNBytes = texcoords.size() * sizeof(texcoords[0]);
+        size_t texcoordsNBytes = texcoords.size() * sizeof(texcoords.front());
         glBufferData(GL_ARRAY_BUFFER, texcoordsNBytes, texcoords.data(), GL_STATIC_DRAW);
     }
     else
     {
-        size_t texcoordsNBytes = 1.0f * sizeof(texcoords[0]);
+        size_t texcoordsNBytes = 1.0f * sizeof(texcoords.front());
         glBufferData(GL_ARRAY_BUFFER, texcoordsNBytes, nullptr, GL_STATIC_DRAW);
     }
 
     // Generates and populates a VBO for tangent vectors
-    if(_create)
+    if(m_tangentVBO == 0)
         glGenBuffers(1, &(m_tangentVBO));
     glBindBuffer(GL_ARRAY_BUFFER, m_tangentVBO);
     if(m_tangentProvided) 
     {
-        size_t tangentsNBytes = tangents.size() * sizeof(tangents[0]);
+        size_t tangentsNBytes = tangents.size() * sizeof(tangents.front());
         glBufferData(GL_ARRAY_BUFFER, tangentsNBytes, tangents.data(), GL_STATIC_DRAW);
     }
     else
     {
-        size_t tangentsNBytes = 1.0f * sizeof(tangents[0]);
+        size_t tangentsNBytes = 1.0f * sizeof(tangents.front());
         glBufferData(GL_ARRAY_BUFFER, tangentsNBytes, nullptr, GL_STATIC_DRAW);
     }
 
     // Generates and populates a VBO for bitangent vectors
-    if(_create)
+    if(m_bitangentVBO == 0)
         glGenBuffers(1, &(m_bitangentVBO));
     glBindBuffer(GL_ARRAY_BUFFER, m_bitangentVBO);
     if(m_bitangentProvided) 
     {
-        size_t bitangentsNBytes = bitangents.size() * sizeof(bitangents[0]);
+        size_t bitangentsNBytes = bitangents.size() * sizeof(bitangents.front());
         glBufferData(GL_ARRAY_BUFFER, bitangentsNBytes, bitangents.data(), GL_STATIC_DRAW);
     }
     else
     {
-        size_t bitangentsNBytes = 1.0f * sizeof(bitangents[0]);
+        size_t bitangentsNBytes = 1.0f * sizeof(bitangents.front());
         glBufferData(GL_ARRAY_BUFFER, bitangentsNBytes, nullptr, GL_STATIC_DRAW);
     }
 
     // Creates a vertex array object (VAO) for drawing the mesh
-    if(_create)
+    if(m_meshVAO == 0)
         glGenVertexArrays(1, &(m_meshVAO));
     glBindVertexArray(m_meshVAO);
 
@@ -374,20 +369,13 @@ void DrawableMesh::fillVAO(TriMesh& _triMesh, bool _create)
     glVertexAttribPointer(BITANGENT, 3, GL_FLOAT, GL_FALSE, 0, nullptr);
 
     glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, m_indexVBO);
-    glBindVertexArray(m_defaultVAO); // unbinds the VAO
+    glBindVertexArray(0); // unbinds the VAO
 
     // Additional information required by draw calls
-    m_numVertices = (int)vertices.size();
-    m_numIndices = (int)indices.size();
+    m_numVertices = vertices.size();
+    m_numIndices = indices.size();
 
-    // Clear temporary vectors
-    vertices.clear();
-    normals.clear();
-    indices.clear();
-    colors.clear();
-    texcoords.clear();
-    tangents.clear();
-    bitangents.clear();
+    errorLog().lastGLerror();
 }
 
 
@@ -534,7 +522,7 @@ void DrawableMesh::draw(GLuint _program, glm::mat4& _modelMat, glm::mat4& _viewM
 
         glDrawElements(GL_TRIANGLES, m_numIndices, GL_UNSIGNED_INT, 0);
 
-        glBindVertexArray(m_defaultVAO);
+        glBindVertexArray(0);
 
     }
 
@@ -545,36 +533,35 @@ void DrawableMesh::draw(GLuint _program, glm::mat4& _modelMat, glm::mat4& _viewM
 void DrawableMesh::drawSkyBox(GLuint _program, glm::mat4& _viewMat, glm::mat4& _projMat)
 {
 
+    // Activate program
+    glUseProgram(_program);
 
-        // Activate program
-        glUseProgram(_program);
-
-        //glDepthMask(GL_FALSE);
-        glDepthFunc(GL_LEQUAL);
+    //glDepthMask(GL_FALSE);
+    glDepthFunc(GL_LEQUAL);
        
-            glActiveTexture(GL_TEXTURE0);
-            glBindTexture(GL_TEXTURE_CUBE_MAP, m_cubeMap);
+        glActiveTexture(GL_TEXTURE0);
+        glBindTexture(GL_TEXTURE_CUBE_MAP, m_cubeMap);
         
 
-        // Pass uniforms
-        glUniformMatrix4fv(glGetUniformLocation(_program, "u_view"), 1, GL_FALSE, &_viewMat[0][0]);
-        glUniformMatrix4fv(glGetUniformLocation(_program, "u_projection"), 1, GL_FALSE, &_projMat[0][0]);
-        glUniform1i(glGetUniformLocation(_program, "u_cubemap"), 0);
+    // Pass uniforms
+    glUniformMatrix4fv(glGetUniformLocation(_program, "u_view"), 1, GL_FALSE, &_viewMat[0][0]);
+    glUniformMatrix4fv(glGetUniformLocation(_program, "u_projection"), 1, GL_FALSE, &_projMat[0][0]);
+    glUniform1i(glGetUniformLocation(_program, "u_cubemap"), 0);
 
-        // Draw!
-        glBindVertexArray(m_meshVAO);                       // bind the VAO
-        glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, m_indexVBO);  // do not forget to bind the index buffer AFTER !
+    // Draw!
+    glBindVertexArray(m_meshVAO);                       // bind the VAO
+    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, m_indexVBO);  // do not forget to bind the index buffer AFTER !
 
-        glDrawElements(GL_TRIANGLES, m_numIndices, GL_UNSIGNED_INT, 0);
+    glDrawElements(GL_TRIANGLES, m_numIndices, GL_UNSIGNED_INT, 0);
 
         
 
-        glBindVertexArray(m_defaultVAO);
+    glBindVertexArray(0);
 
-        //glDepthMask(GL_TRUE);
-        glDepthFunc(GL_LESS);
+    //glDepthMask(GL_TRUE);
+    glDepthFunc(GL_LESS);
 
-        glUseProgram(0);
+    glUseProgram(0);
 }
 
 
@@ -582,93 +569,93 @@ void DrawableMesh::drawSkyBox(GLuint _program, glm::mat4& _viewMat, glm::mat4& _
 void DrawableMesh::drawScreenQuad(GLuint _program, GLuint _tex, bool _isBlurOn, bool _isGaussH, int _filterWidth)
 {
 
-        // Activate program
-        glUseProgram(_program);
+    // Activate program
+    glUseProgram(_program);
 
-        // bind texture
-        glActiveTexture(GL_TEXTURE0);
-        glBindTexture(GL_TEXTURE_2D, _tex);
-
-
-        if(_isBlurOn)
-            glUniform1i(glGetUniformLocation(_program, "isBlurOn"), 1);
-        else
-            glUniform1i(glGetUniformLocation(_program, "isBlurOn"), 0);
-
-        if(_isGaussH)
-            glUniform1i(glGetUniformLocation(_program, "isFilterH"), 1);
-        else
-            glUniform1i(glGetUniformLocation(_program, "isFilterH"), 0);
-
-        glUniform1i(glGetUniformLocation(_program, "filterSize"), _filterWidth);
+    // bind texture
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_2D, _tex);
 
 
-        GLint ShadowMapUniform = glGetUniformLocation(_program, "u_screenTex");
-        if (ShadowMapUniform == -1) {
-            fprintf(stderr, "[ERROR] DrawableMesh::drawScreenQuad(): Could not bind screen quad texture\n");
-            exit(-1);
-        }
-        glUniform1i(ShadowMapUniform, 0);
+    if(_isBlurOn)
+        glUniform1i(glGetUniformLocation(_program, "isBlurOn"), 1);
+    else
+        glUniform1i(glGetUniformLocation(_program, "isBlurOn"), 0);
+
+    if(_isGaussH)
+        glUniform1i(glGetUniformLocation(_program, "isFilterH"), 1);
+    else
+        glUniform1i(glGetUniformLocation(_program, "isFilterH"), 0);
+
+    glUniform1i(glGetUniformLocation(_program, "filterSize"), _filterWidth);
+
+
+    GLint ShadowMapUniform = glGetUniformLocation(_program, "u_screenTex");
+    if (ShadowMapUniform == -1) {
+        fprintf(stderr, "[ERROR] DrawableMesh::drawScreenQuad(): Could not bind screen quad texture\n");
+        exit(-1);
+    }
+    glUniform1i(ShadowMapUniform, 0);
 
 
         
-        glBindVertexArray(m_meshVAO);                       // bind the VAO
-        glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, m_indexVBO);  // do not forget to bind the index buffer AFTER !
+    glBindVertexArray(m_meshVAO);                       // bind the VAO
+    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, m_indexVBO);  // do not forget to bind the index buffer AFTER !
 
-        glDrawElements(GL_TRIANGLES, m_numIndices, GL_UNSIGNED_INT, 0);
+    glDrawElements(GL_TRIANGLES, m_numIndices, GL_UNSIGNED_INT, 0);
 
-        glBindVertexArray(m_defaultVAO);
+    glBindVertexArray(0);
 
 
-        glUseProgram(0);
+    glUseProgram(0);
 }
 
 
 
 void DrawableMesh::drawScreenQuadSSAO(GLuint _program, glm::mat4& _projMat, GLuint _posTex, GLuint _normalTex, float _radius, float _screenWidth, float _screenHeight)
 {
-        // Activate program
-        glUseProgram(_program);
+    // Activate program
+    glUseProgram(_program);
 
-        // bind textures
-        glActiveTexture(GL_TEXTURE0);
-        glBindTexture(GL_TEXTURE_2D, m_noiseTex);
+    // bind textures
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_2D, m_noiseTex);
 
-        glActiveTexture(GL_TEXTURE1);
-        glBindTexture(GL_TEXTURE_2D, _posTex);
+    glActiveTexture(GL_TEXTURE1);
+    glBindTexture(GL_TEXTURE_2D, _posTex);
 
-        glActiveTexture(GL_TEXTURE2);
-        glBindTexture(GL_TEXTURE_2D, _normalTex);
+    glActiveTexture(GL_TEXTURE2);
+    glBindTexture(GL_TEXTURE_2D, _normalTex);
 
 
-        // Pass uniforms
+    // Pass uniforms
 
-        for (unsigned int i = 0; i < 64; ++i)
-        {
-            std::string str = "u_samples[" + std::to_string(i) + "]";
-            glm::vec3 myVec = m_ssaoKernel[i];
-            glUniform3fv(glGetUniformLocation(_program, str.c_str()), 1, &myVec[0]);
-        }     
+    for (unsigned int i = 0; i < 64; ++i)
+    {
+        std::string str = "u_samples[" + std::to_string(i) + "]";
+        glm::vec3 myVec = m_ssaoKernel[i];
+        glUniform3fv(glGetUniformLocation(_program, str.c_str()), 1, &myVec[0]);
+    }     
  
-        glUniform1i(glGetUniformLocation(_program, "u_noiseTex"), 0);
-        glUniform1i(glGetUniformLocation(_program, "u_posTex"), 1);
-        glUniform1i(glGetUniformLocation(_program, "u_normalTex"), 2);
-        glUniform1f(glGetUniformLocation(_program, "u_radius"), _radius);
-        glUniform1f(glGetUniformLocation(_program, "u_screenWidth"), _screenWidth);
-        glUniform1f(glGetUniformLocation(_program, "u_screenHeight"), _screenHeight);
-        glUniformMatrix4fv(glGetUniformLocation(_program, "u_matP"), 1, GL_FALSE, &_projMat[0][0]);
+    glUniform1i(glGetUniformLocation(_program, "u_noiseTex"), 0);
+    glUniform1i(glGetUniformLocation(_program, "u_posTex"), 1);
+    glUniform1i(glGetUniformLocation(_program, "u_normalTex"), 2);
+    glUniform1f(glGetUniformLocation(_program, "u_radius"), _radius);
+    glUniform1f(glGetUniformLocation(_program, "u_screenWidth"), _screenWidth);
+    glUniform1f(glGetUniformLocation(_program, "u_screenHeight"), _screenHeight);
+    glUniformMatrix4fv(glGetUniformLocation(_program, "u_matP"), 1, GL_FALSE, &_projMat[0][0]);
 
 
-        // Draw!
-        glBindVertexArray(m_meshVAO);                       // bind the VAO
-        glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, m_indexVBO);  // do not forget to bind the index buffer AFTER !
+    // Draw!
+    glBindVertexArray(m_meshVAO);                       // bind the VAO
+    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, m_indexVBO);  // do not forget to bind the index buffer AFTER !
 
-        glDrawElements(GL_TRIANGLES, m_numIndices, GL_UNSIGNED_INT, 0);
+    glDrawElements(GL_TRIANGLES, m_numIndices, GL_UNSIGNED_INT, 0);
 
-        glBindVertexArray(m_defaultVAO);
+    glBindVertexArray(0);
 
 
-        glUseProgram(0);
+    glUseProgram(0);
 }
 
 
@@ -676,147 +663,134 @@ void DrawableMesh::drawScreenQuadSSAO(GLuint _program, glm::mat4& _projMat, GLui
 void DrawableMesh::drawScreenQuadSSLR(GLuint _program, glm::mat4& _modelMat, glm::mat4& _viewMat, glm::mat4& _projMat,
                                       GLuint _posTex, GLuint _normalTex, GLuint _screenTex, float _radius, float _screenWidth, float _screenHeight)
 {
-        // Activate program
-        glUseProgram(_program);
+    // Activate program
+    glUseProgram(_program);
 
-        // bind textures
-        glActiveTexture(GL_TEXTURE0);
-        glBindTexture(GL_TEXTURE_2D, m_noiseTex);
+    // bind textures
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_2D, m_noiseTex);
 
-        glActiveTexture(GL_TEXTURE1);
-        glBindTexture(GL_TEXTURE_2D, _posTex);
+    glActiveTexture(GL_TEXTURE1);
+    glBindTexture(GL_TEXTURE_2D, _posTex);
 
-        glActiveTexture(GL_TEXTURE2);
-        glBindTexture(GL_TEXTURE_2D, _normalTex);
+    glActiveTexture(GL_TEXTURE2);
+    glBindTexture(GL_TEXTURE_2D, _normalTex);
 
-        glActiveTexture(GL_TEXTURE3);
-        glBindTexture(GL_TEXTURE_CUBE_MAP, m_cubeMap);
+    glActiveTexture(GL_TEXTURE3);
+    glBindTexture(GL_TEXTURE_CUBE_MAP, m_cubeMap);
 
-        glActiveTexture(GL_TEXTURE4);
-        glBindTexture(GL_TEXTURE_2D, _screenTex);
+    glActiveTexture(GL_TEXTURE4);
+    glBindTexture(GL_TEXTURE_2D, _screenTex);
 
 
-        // Pass uniforms
+    // Pass uniforms
 
-        for (unsigned int i = 0; i < 64; ++i)
-        {
-            std::string str = "u_samples[" + std::to_string(i) + "]";
-            glm::vec3 myVec = m_ssaoKernel[i];
-            glUniform3fv(glGetUniformLocation(_program, str.c_str()), 1, &myVec[0]);
-        }     
+    for (unsigned int i = 0; i < 64; ++i)
+    {
+        std::string str = "u_samples[" + std::to_string(i) + "]";
+        glm::vec3 myVec = m_ssaoKernel[i];
+        glUniform3fv(glGetUniformLocation(_program, str.c_str()), 1, &myVec[0]);
+    }     
  
-        glUniform1i(glGetUniformLocation(_program, "u_noiseTex"), 0);
-        glUniform1i(glGetUniformLocation(_program, "u_posTex"), 1);
-        glUniform1i(glGetUniformLocation(_program, "u_normalTex"), 2);
-        glUniform1i(glGetUniformLocation(_program, "u_cubemap"), 3);
-        glUniform1i(glGetUniformLocation(_program, "u_screenTex"), 4);
+    glUniform1i(glGetUniformLocation(_program, "u_noiseTex"), 0);
+    glUniform1i(glGetUniformLocation(_program, "u_posTex"), 1);
+    glUniform1i(glGetUniformLocation(_program, "u_normalTex"), 2);
+    glUniform1i(glGetUniformLocation(_program, "u_cubemap"), 3);
+    glUniform1i(glGetUniformLocation(_program, "u_screenTex"), 4);
 
-        glUniformMatrix4fv(glGetUniformLocation(_program, "u_matV"), 1, GL_FALSE, &_viewMat[0][0]);
-        glUniformMatrix4fv(glGetUniformLocation(_program, "u_matP"), 1, GL_FALSE, &_projMat[0][0]);
+    glUniformMatrix4fv(glGetUniformLocation(_program, "u_matV"), 1, GL_FALSE, &_viewMat[0][0]);
+    glUniformMatrix4fv(glGetUniformLocation(_program, "u_matP"), 1, GL_FALSE, &_projMat[0][0]);
 
-        glUniform1f(glGetUniformLocation(_program, "u_radius"), _radius);
-        glUniform1f(glGetUniformLocation(_program, "u_screenWidth"), _screenWidth);
-        glUniform1f(glGetUniformLocation(_program, "u_screenHeight"), _screenHeight);
-
-
-        // Draw!
-        glBindVertexArray(m_meshVAO);                       // bind the VAO
-        glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, m_indexVBO);  // do not forget to bind the index buffer AFTER !
-
-        glDrawElements(GL_TRIANGLES, m_numIndices, GL_UNSIGNED_INT, 0);
-
-        glBindVertexArray(m_defaultVAO);
+    glUniform1f(glGetUniformLocation(_program, "u_radius"), _radius);
+    glUniform1f(glGetUniformLocation(_program, "u_screenWidth"), _screenWidth);
+    glUniform1f(glGetUniformLocation(_program, "u_screenHeight"), _screenHeight);
 
 
-        glUseProgram(0);
+    // Draw!
+    glBindVertexArray(m_meshVAO);                       // bind the VAO
+    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, m_indexVBO);  // do not forget to bind the index buffer AFTER !
+
+    glDrawElements(GL_TRIANGLES, m_numIndices, GL_UNSIGNED_INT, 0);
+
+    glBindVertexArray(0);
+
+
+    glUseProgram(0);
 }
 
 
 void DrawableMesh::drawScreenQuadFinal(GLuint _program, glm::mat4& _modelMat, glm::mat4& _viewMat, glm::mat4& _projMat,
                                        GLuint _ssaotex, GLuint _screenTex, int _occType)
 {
-        // Activate program
-        glUseProgram(_program);
+    // Activate program
+    glUseProgram(_program);
 
-        // bind texture
-        glActiveTexture(GL_TEXTURE0);
-        glBindTexture(GL_TEXTURE_2D, _screenTex);
+    // bind texture
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_2D, _screenTex);
 
-        glActiveTexture(GL_TEXTURE1);
-        glBindTexture(GL_TEXTURE_2D, _ssaotex);
-
-
-
-        // Pass uniforms
-        glUniformMatrix4fv(glGetUniformLocation(_program, "u_matM"), 1, GL_FALSE, &_modelMat[0][0]);
-        glUniformMatrix4fv(glGetUniformLocation(_program, "u_matV"), 1, GL_FALSE, &_viewMat[0][0]);
-        glUniformMatrix4fv(glGetUniformLocation(_program, "u_matP"), 1, GL_FALSE, &_projMat[0][0]);
+    glActiveTexture(GL_TEXTURE1);
+    glBindTexture(GL_TEXTURE_2D, _ssaotex);
 
 
+    // Pass uniforms
+    glUniformMatrix4fv(glGetUniformLocation(_program, "u_matM"), 1, GL_FALSE, &_modelMat[0][0]);
+    glUniformMatrix4fv(glGetUniformLocation(_program, "u_matV"), 1, GL_FALSE, &_viewMat[0][0]);
+    glUniformMatrix4fv(glGetUniformLocation(_program, "u_matP"), 1, GL_FALSE, &_projMat[0][0]);
 
-        for (unsigned int i = 0; i < 64; ++i)
-        {
-            std::string str = "u_samples[" + std::to_string(i) + "]";
-            glm::vec3 myVec = m_ssaoKernel[i];
-            glUniform3fv(glGetUniformLocation(_program, str.c_str()), 1, &myVec[0]);
-        }
+    glUniform1i(glGetUniformLocation(_program, "u_colorTex"), 0);
+    glUniform1i(glGetUniformLocation(_program, "u_aoTex"), 1);
 
-          
- 
-        glUniform1i(glGetUniformLocation(_program, "u_colorTex"), 0);
+    glUniform1i(glGetUniformLocation(_program, "u_occlusion_type"), _occType); 
 
-        glUniform1i(glGetUniformLocation(_program, "u_aoTex"), 1);
+    // Draw!
+    glBindVertexArray(m_meshVAO);                       // bind the VAO
+    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, m_indexVBO);  // do not forget to bind the index buffer AFTER !
 
-        glUniform1i(glGetUniformLocation(_program, "u_occlusion_type"), _occType); 
+    glDrawElements(GL_TRIANGLES, m_numIndices, GL_UNSIGNED_INT, 0);
 
-        // Draw!
-        glBindVertexArray(m_meshVAO);                       // bind the VAO
-        glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, m_indexVBO);  // do not forget to bind the index buffer AFTER !
-
-        glDrawElements(GL_TRIANGLES, m_numIndices, GL_UNSIGNED_INT, 0);
-
-        glBindVertexArray(m_defaultVAO);
+    glBindVertexArray(0);
 
 
-        glUseProgram(0);
+    glUseProgram(0);
 }
 
 
 void DrawableMesh::drawTex(GLuint _program, glm::mat4& _modelMat, glm::mat4& _viewMat, glm::mat4& _projMat, GLuint _tex )
 {
-        // Activate program
-        glUseProgram(_program);
+    // Activate program
+    glUseProgram(_program);
 
-        // bind texture
-        glActiveTexture(GL_TEXTURE0);
-        glBindTexture(GL_TEXTURE_2D, _tex);
+    // bind texture
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_2D, _tex);
 
 
-        // Pass uniforms
-        glUniformMatrix4fv(glGetUniformLocation(_program, "u_matM"), 1, GL_FALSE, &_modelMat[0][0]);
-        glUniformMatrix4fv(glGetUniformLocation(_program, "u_matV"), 1, GL_FALSE, &_viewMat[0][0]);
-        glUniformMatrix4fv(glGetUniformLocation(_program, "u_matP"), 1, GL_FALSE, &_projMat[0][0]);
+    // Pass uniforms
+    glUniformMatrix4fv(glGetUniformLocation(_program, "u_matM"), 1, GL_FALSE, &_modelMat[0][0]);
+    glUniformMatrix4fv(glGetUniformLocation(_program, "u_matV"), 1, GL_FALSE, &_viewMat[0][0]);
+    glUniformMatrix4fv(glGetUniformLocation(_program, "u_matP"), 1, GL_FALSE, &_projMat[0][0]);
 
  
-       // glUniform1i(glGetUniformLocation(m_program, "u_albedoTex"), 0);
-        GLint ShadowMapUniform = glGetUniformLocation(_program, "u_albedoTex");
-        if (ShadowMapUniform == -1) {
-            fprintf(stderr, "Could not bind uniform ShadowMap\n");
-            exit(-1);
-        }
-        glUniform1i(ShadowMapUniform, 0);
+    // glUniform1i(glGetUniformLocation(m_program, "u_albedoTex"), 0);
+    GLint ShadowMapUniform = glGetUniformLocation(_program, "u_albedoTex");
+    if (ShadowMapUniform == -1) {
+        fprintf(stderr, "Could not bind uniform ShadowMap\n");
+        exit(-1);
+    }
+    glUniform1i(ShadowMapUniform, 0);
 
 
-        // Draw!
-        glBindVertexArray(m_meshVAO);                       // bind the VAO
-        glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, m_indexVBO);  // do not forget to bind the index buffer AFTER !
+    // Draw!
+    glBindVertexArray(m_meshVAO);                       // bind the VAO
+    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, m_indexVBO);  // do not forget to bind the index buffer AFTER !
 
-        glDrawElements(GL_TRIANGLES, m_numIndices, GL_UNSIGNED_INT, 0);
+    glDrawElements(GL_TRIANGLES, m_numIndices, GL_UNSIGNED_INT, 0);
 
-        glBindVertexArray(m_defaultVAO);
+    glBindVertexArray(0);
 
 
-        glUseProgram(0);
+    glUseProgram(0);
 }
 
 
@@ -835,7 +809,7 @@ void DrawableMesh::drawShadow(GLuint _program, glm::mat4& _lvp)
 
     glDrawElements(GL_TRIANGLES, m_numIndices, GL_UNSIGNED_INT, 0);
 
-    glBindVertexArray(m_defaultVAO);
+    glBindVertexArray(0);
 
     glUseProgram(0);
 }
@@ -862,7 +836,7 @@ void DrawableMesh::drawGbuffer(GLuint _program, glm::mat4& _modelMat, glm::mat4&
 
     glDrawElements(GL_TRIANGLES, m_numIndices, GL_UNSIGNED_INT, 0);
 
-    glBindVertexArray(m_defaultVAO);
+    glBindVertexArray(0);
 
     glUseProgram(0);
 }
@@ -896,6 +870,7 @@ GLuint DrawableMesh::load2DTexture(const std::string& _filename, bool _repeat)
 
     stbi_image_free(data);
 
+    errorLog().lastGLerror();
     return texture;
 }
 
@@ -940,8 +915,8 @@ GLuint DrawableMesh::loadCubemap(const std::string& _dirname)
         glGenerateMipmap(GL_TEXTURE_CUBE_MAP);
         glBindTexture(GL_TEXTURE_CUBE_MAP, 0);
     }
+    errorLog().lastGLerror();
     return texture;
-
 }
 
 

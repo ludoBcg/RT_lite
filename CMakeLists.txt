@@ -1,5 +1,5 @@
 # check CMAKE version
-cmake_minimum_required(VERSION 3.0)
+cmake_minimum_required(VERSION 4.0)
 
 # create project
 project(RT_lite)
@@ -26,6 +26,12 @@ aux_source_directory("${CMAKE_CURRENT_SOURCE_DIR}/src" PROJECT_SRCS)
 # Dependencies folder
 set(LIBS_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../libs")
 include_directories(SYSTEM "${LIBS_DIR}")
+
+# Add shaders as non-compilable files
+file(GLOB_RECURSE SHADER_FILES CONFIGURE_DEPENDS 
+     "${CMAKE_CURRENT_SOURCE_DIR}/src/shaders/*")
+set_source_files_properties(${SHADER_FILES}
+                            PROPERTIES HEADER_FILE_ONLY TRUE)
 	
 ################################# EXTERNAL LIBS ######################
 
@@ -85,3 +91,6 @@ target_link_libraries(${PROJECT_NAME} ${GLFW_LIBS} ${GLEW_LIBS} ${OPENGL_LIBRARI
 # Install executable
 install(TARGETS ${PROJECT_NAME} DESTINATION bin)
 
+# Add shaders directory
+target_sources(${PROJECT_NAME} PRIVATE ${SHADER_FILES})
+source_group("Shaders" FILES ${SHADER_FILES})

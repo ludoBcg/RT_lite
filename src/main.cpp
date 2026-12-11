@@ -64,8 +64,6 @@ std::unique_ptr<DrawableMesh> m_drawFloor;      /*!<  drawable object: floor qua
 std::unique_ptr<DrawableMesh> m_drawSkybox;     /*!<  drawable object: skybox */
 
 glm::mat4 m_modelMatrix;        /*!<  model matrix of the mesh */
-    
-GLuint m_defaultVAO;            /*!<  default VAO */
 
 // FBOs
 GLuint m_shadowFBO;             /*!< FBO for shadow map calculation: renders depthbuffer into m_shadowMapTex */
@@ -287,7 +285,7 @@ void initScene()
     m_minDistLight = m_radScene * 3.5f;
     m_maxDistLight = m_radScene * 8.0f;
     m_lightCamNearRad = m_radScene * 3.0f;
-    m_lightCamFarRad = m_radScene * 3.5f;
+    m_lightCamFarRad = m_radScene * 6.0f;
 
     // init camera and lightsource position
     m_camPos = glm::vec3(0.0f, m_radScene*0.6f, m_radScene*3.0f);
@@ -306,9 +304,12 @@ void setupImgui(GLFWwindow *window)
 {
     IMGUI_CHECKVERSION();
     ImGui::CreateContext();
-    ImGuiIO &io = ImGui::GetIO();
-    (void)io;
-    // enable keyboard controls?
+    // Disables saving/loading of imgui.ini
+    ImGuiIO& io = ImGui::GetIO();
+    io.IniFilename = nullptr;
+    // Scale font for hdpi screen 
+    ImFontConfig cfg;
+    ImGui::GetIO().Fonts->AddFontDefault(&cfg)->Scale = 1.5f;
     ImGui::StyleColorsDark();
     // platform and renderer bindings
     ImGui_ImplGlfw_InitForOpenGL(window, true);
@@ -741,12 +742,12 @@ void keyCallback(GLFWwindow* window, int key, int scancode, int action, int mods
     }
 
     // Arrow keys for light source position control
-    if (key == GLFW_KEY_RIGHT && ( action == GLFW_PRESS ||  action == GLFW_REPEAT    ) ) 
+    if (key == GLFW_KEY_RIGHT && ( action == GLFW_PRESS ||  action == GLFW_REPEAT ) ) 
     {
         // increase azimuth angle of the light pos
         m_lightSpherePos.x += 0.1f;
     }
-    else if (key == GLFW_KEY_LEFT && ( action == GLFW_PRESS ||  action == GLFW_REPEAT    ) ) 
+    else if (key == GLFW_KEY_LEFT && ( action == GLFW_PRESS ||  action == GLFW_REPEAT ) ) 
     {
         // decrease azimuth angle of the light pos
         m_lightSpherePos.x -= 0.1f;
@@ -759,7 +760,7 @@ void keyCallback(GLFWwindow* window, int key, int scancode, int action, int mods
             m_lightSpherePos.y += 0.1f;
         }
     }
-    else if (key == GLFW_KEY_DOWN && ( action == GLFW_PRESS ||  action == GLFW_REPEAT    ) ) 
+    else if (key == GLFW_KEY_DOWN && ( action == GLFW_PRESS ||  action == GLFW_REPEAT ) ) 
     {
         if(m_lightSpherePos.y > glm::radians(0.0f) )
         {
@@ -767,7 +768,7 @@ void keyCallback(GLFWwindow* window, int key, int scancode, int action, int mods
             m_lightSpherePos.y -= 0.1f;
         }
     }
-    else if (key == GLFW_KEY_KP_ADD && ( action == GLFW_PRESS ||  action == GLFW_REPEAT    ) ) 
+    else if ( (key == GLFW_KEY_KP_ADD || key == GLFW_KEY_PAGE_UP) && ( action == GLFW_PRESS ||  action == GLFW_REPEAT ) ) 
     {
         if(m_lightSpherePos.z < m_maxDistLight && m_lightType == 0)
         {
@@ -777,7 +778,7 @@ void keyCallback(GLFWwindow* window, int key, int scancode, int action, int mods
             m_cameraLight.init(m_lightSpherePos.z - m_lightCamNearRad, m_lightSpherePos.z + m_lightCamFarRad, 45.0f, 1.0f, m_winWidth, m_winHeight, sphericalToEuclidean(m_lightSpherePos)+m_centerCoords, m_centerCoords, m_lightType, m_radScene);
         }
     }
-    else if (key == GLFW_KEY_KP_SUBTRACT && ( action == GLFW_PRESS ||  action == GLFW_REPEAT    ) ) 
+    else if ( (key == GLFW_KEY_KP_SUBTRACT || key == GLFW_KEY_PAGE_DOWN) && ( action == GLFW_PRESS ||  action == GLFW_REPEAT ) ) 
     {
         if(m_lightSpherePos.z > m_minDistLight && m_lightType == 0)
         {
@@ -1169,9 +1170,6 @@ int main(int argc, char** argv)
               << "Log:" << std::endl
               << "OpenGL version: " << glGetString(GL_VERSION) << std::endl
               << "Vendor: " << glGetString(GL_VENDOR) << std::endl;
-
-    glGenVertexArrays(1, &m_defaultVAO);
-    glBindVertexArray(m_defaultVAO);
 
     // call init function
     initialize();

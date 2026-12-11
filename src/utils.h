@@ -199,6 +199,7 @@ GLuint loadShaderProgram(const std::string& _vertShaderFilename, const std::stri
     glDetachShader(program, vertexShader);
     glDetachShader(program, fragmentShader);
 
+    errorLog().lastGLerror();
     return program;
 }
 
@@ -246,7 +247,9 @@ void buildShadowFBOandTex(GLuint *_shadowFBO, GLuint *_shadowMapTex, unsigned in
     }
 
     // Bind default framebuffer
-    glBindFramebuffer(GL_FRAMEBUFFER, 0);  
+    glBindFramebuffer(GL_FRAMEBUFFER, 0);
+
+    errorLog().lastGLerror();
 }
 
 
@@ -305,7 +308,9 @@ void buildScreenFBOandTex(GLuint *_screenFBO, GLuint *_screenTex, unsigned int _
     }
 
     // Bind default framebuffer
-    glBindFramebuffer(GL_FRAMEBUFFER, 0);  
+    glBindFramebuffer(GL_FRAMEBUFFER, 0);
+
+    errorLog().lastGLerror();
 }
 
 
@@ -371,7 +376,9 @@ void buildGbuffFBOandTex(GLuint *_gFBO, GLuint * _gPosition, GLuint * _gNormal, 
     }
 
     // Bind default framebuffer
-    glBindFramebuffer(GL_FRAMEBUFFER, 0);  
+    glBindFramebuffer(GL_FRAMEBUFFER, 0);
+
+    errorLog().lastGLerror();
 }
 
 
@@ -530,7 +537,9 @@ void buildKernelRot(GLuint *_noiseTex)
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);  
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
+
+    errorLog().lastGLerror();
 }
 
 #endif // UTILS_H

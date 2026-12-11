@@ -65,34 +65,34 @@ class TriMesh
         |                                              GETTERS/SETTERS                                                |
         +-------------------------------------------------------------------------------------------------------------*/
 
-        /*! \fn getVertices */
-        void getVertices(std::vector<glm::vec3>& _vertices);
-        /*! \fn getNormals */
-        void getNormals(std::vector<glm::vec3>& _normals);
-        /*! \fn getIndices */
-        void getIndices(std::vector<uint32_t>& _indices);
+        /*! \fn getVertices (read-only) */
+        inline const std::vector<glm::vec3>& getVertices() const { return m_vertices; }
+        /*! \fn getNormals (read-only)  */
+        inline const std::vector<glm::vec3>& getNormals() const { return m_normals; }
+        /*! \fn getIndices (read-only) */
+        inline const std::vector<uint32_t>& getIndices() const { return m_indices; }
 
-        /*! \fn getColors */
-        void getColors(std::vector<glm::vec3>& _colors);
-        /*! \fn getTexCoords */
-        void getTexCoords(std::vector<glm::vec2>& _texcoords);
-        /*! \fn getTangents */
-        void getTangents(std::vector<glm::vec3>& _tangents);
-        /*! \fn getBitangents */
-        void getBitangents(std::vector<glm::vec3>& _bitangents);
+        /*! \fn getColors (read-only) */
+        inline const std::vector<glm::vec3>& getColors() const { return m_colors; }
+        /*! \fn getTexCoords (read-only) */
+        inline const std::vector<glm::vec2>& getTexCoords() const { return m_texcoords; }
+        /*! \fn getTangents (read-only) */
+        inline const std::vector<glm::vec3>& getTangents() const { return m_tangents; }
+        /*! \fn getBitangents (read-only) */
+        inline const std::vector<glm::vec3>& getBitangents() const { return m_bitangents; }
 
         /*!
         * \fn getBBoxMin
         * \brief get min point of the bounding box
         * \return 3D coords of the min point of the BBox
         */
-        glm::vec3 getBBoxMin() { return m_bBoxMin; }
+        glm::vec3 getBBoxMin() const { return m_bBoxMin; }
         /*!
         * \fn getBBoxMax
         * \brief get max point of the bounding box
         * \return 3D coords of the max point of the BBox
         */
-        glm::vec3 getBBoxMax() { return m_bBoxMax; }
+        glm::vec3 getBBoxMax() const { return m_bBoxMax; }
 
 
         /*------------------------------------------------------------------------------------------------------------+
@@ -141,10 +141,10 @@ class TriMesh
         std::vector<glm::vec3> m_tangents;      /*!< vertices tangent vectors array (3D coords) */
         std::vector<glm::vec3> m_bitangents;    /*!< vertices bitangent vectors array (3D coords) */
         
-        bool m_TBComputed;                      /*!< Flag that indicates if tangent and bitangents had been computed */
+        bool m_TBComputed = false;              /*!< Flag that indicates if tangent and bitangents had been computed */
 
-        glm::vec3 m_bBoxMin;                    /*!< 3D coordinates of the min corner of the bounding box */
-        glm::vec3 m_bBoxMax;                    /*!< 3D coordinates of the max corner of the bounding box */
+        glm::vec3 m_bBoxMin = {.0f, .0f, .0f};  /*!< 3D coordinates of the min corner of the bounding box */
+        glm::vec3 m_bBoxMax = {.0f, .0f, .0f};  /*!< 3D coordinates of the max corner of the bounding box */
 
 
         /*------------------------------------------------------------------------------------------------------------+

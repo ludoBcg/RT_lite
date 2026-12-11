@@ -140,33 +140,33 @@ class DrawableMesh
         inline void setTSDFlag(bool _useTSD) { m_useTSD = _useTSD; }
 
         /*! \fn getAmbientFlag */
-        inline bool getAmbientFlag() { return m_useAmbient; }
+        inline bool getAmbientFlag() const { return m_useAmbient; }
         /*! \fn getDiffuseFlag */
-        inline bool getDiffuseFlag() { return m_useDiffuse; }
+        inline bool getDiffuseFlag() const { return m_useDiffuse; }
         /*! \fn getSpecularFlag */
-        inline bool getSpecularFlag() { return m_useSpecular; }
+        inline bool getSpecularFlag() const { return m_useSpecular; }
         /*! \fn getAlbedoTexFlag */
-        inline bool getAlbedoTexFlag() { return m_useAlbedoTex; }
+        inline bool getAlbedoTexFlag() const { return m_useAlbedoTex; }
         /*! \fn getEnvMapReflecFlag */
-        inline bool getEnvMapReflecFlag() { return m_useEnvMapReflec; }
+        inline bool getEnvMapReflecFlag() const { return m_useEnvMapReflec; }
         /*! \fn getEnvMapRefraccFlag */
-        inline bool getEnvMapRefracFlag() { return m_useEnvMapRefrac; }
+        inline bool getEnvMapRefracFlag() const { return m_useEnvMapRefrac; }
         /*! \fn getNormalMapFlag */
-        inline bool getNormalMapFlag() { return m_useNormalMap; }
+        inline bool getNormalMapFlag() const { return m_useNormalMap; }
         /*! \fn getPBRFlag */
-        inline bool getPBRFlag() { return m_usePBR; }
+        inline bool getPBRFlag() const { return m_usePBR; }
         /*! \fn getAmbMapFlag */
-        inline bool getAmbMapFlag() { return m_useAmbMap; }
+        inline bool getAmbMapFlag() const { return m_useAmbMap; }
         /*! \fn getShadowMapFlag */
-        inline bool getShadowMapFlag() { return m_useShadowMap; }
+        inline bool getShadowMapFlag() const { return m_useShadowMap; }
         /*! \fn getUseGammaCorrecFlag */
-        inline bool getUseGammaCorrecFlag() { return m_useGammaCorrec; }
+        inline bool getUseGammaCorrecFlag() const { return m_useGammaCorrec; }
         /*! \fn getLightDirFlag */
-        inline bool getLightDirFlag() { return m_isLightDir; }
+        inline bool getLightDirFlag() const { return m_isLightDir; }
         /*! \fn getSimTransmitFlag */
-        inline bool getSimTransmitFlag() { return m_useSimTransmit; }
+        inline bool getSimTransmitFlag() const { return m_useSimTransmit; }
         /*! \fn getTSDFlag */
-        inline bool getTSDFlag() { return m_useTSD; }
+        inline bool getTSDFlag() const { return m_useTSD; }
 
 
         /*------------------------------------------------------------------------------------------------------------+
@@ -206,12 +206,11 @@ class DrawableMesh
         void updateMeshVAO(TriMesh& _triMesh);
 
         /*!
-        * \fn createVAO
+        * \fn buildVAO
         * \brief Fill mesh VAO and VBOs
         * \param _triMesh : Mesh to fill mesh VAO and VBOs from
-        * \param _create : true to init the VBOs and VAO, false to update them 
         */
-        void fillVAO(TriMesh& _triMesh, bool _create);
+        void buildVAO(TriMesh& _triMesh);
 
         /*!
         * \fn draw
@@ -370,19 +369,18 @@ class DrawableMesh
         |                                                ATTRIBUTES                                                   |
         +-------------------------------------------------------------------------------------------------------------*/
 
-        GLuint m_meshVAO;           /*!< mesh VAO */
-        GLuint m_defaultVAO;        /*!< default VAO */
+        GLuint m_meshVAO = 0;       /*!< mesh VAO */
 
-        GLuint m_vertexVBO;         /*!< name of vertex 3D coords VBO */
-        GLuint m_normalVBO;         /*!< name of normal vector VBO */
-        GLuint m_colorVBO;          /*!< name of rgb color VBO */
-        GLuint m_tangentVBO;        /*!< name of tangent vector VBO */
-        GLuint m_bitangentVBO;      /*!< name of bitangent vector VBO */
-        GLuint m_uvVBO;             /*!< name of UV coords VBO */
-        GLuint m_indexVBO;          /*!< name of index VBO */
+        GLuint m_vertexVBO = 0;     /*!< name of vertex 3D coords VBO */
+        GLuint m_normalVBO = 0;     /*!< name of normal vector VBO */
+        GLuint m_colorVBO = 0;      /*!< name of rgb color VBO */
+        GLuint m_tangentVBO = 0;    /*!< name of tangent vector VBO */
+        GLuint m_bitangentVBO = 0;  /*!< name of bitangent vector VBO */
+        GLuint m_uvVBO = 0;         /*!< name of UV coords VBO */
+        GLuint m_indexVBO = 0;      /*!< name of index VBO */
 
-        int m_numVertices;          /*!< number of vertices in the VBOs */
-        int m_numIndices;           /*!< number of indices in the index VBO */
+        size_t m_numVertices = 0;   /*!< number of vertices in the VBOs */
+        size_t m_numIndices = 0;    /*!< number of indices in the index VBO */
 
         GLuint m_albedoTex;         /*!< index of albedo map texture */
         GLuint m_normalMap;         /*!< index of normal map texture */
@@ -394,7 +392,7 @@ class DrawableMesh
         GLuint m_noiseTex;          /*!< index of noise texture */
         std::vector<glm::vec3> m_ssaoKernel;
 
-        float m_specPow;            /*!< specular power */
+        float m_specPow = 0.0f;     /*!< specular power */
 
         glm::vec3 m_ambientColor;   /*!< ambient color */
         glm::vec3 m_diffuseColor;   /*!< diffuse color */
